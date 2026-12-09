@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>My Day Trader Dashboard</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen p-4 md:p-8">
+  <div class="max-w-4xl mx-auto space-y-6">
+    
+    <!-- Header -->
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-800 pb-4">
+      <div>
+        <h1 class="text-2xl font-bold text-emerald-400">Day Trader Command Center</h1>
+        <p class="text-sm text-slate-400">Scanner, News, Entry & Congress Tracker</p>
+      </div>
+      <div class="flex items-center gap-2">
+        <input id="pinInput" type="password" placeholder="Secret PIN" value="1234"
+          class="bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-sm w-32 focus:outline-none focus:border-emerald-400" />
+      </div>
+    </div>
+
+    <!-- Ticker Search -->
+    <div class="bg-slate-900 p-4 rounded-xl border border-slate-800 flex flex-col sm:flex-row gap-3">
+      <input id="tickerInput" type="text" placeholder="Stock Symbol (e.g. TSLA, NVDA, AAPL)" value="TSLA"
+        class="bg-slate-950 border border-slate-700 rounded-lg px-4 py-2.5 text-base uppercase font-semibold flex-1 focus:outline-none focus:border-emerald-400" />
+      <div class="grid grid-cols-2 sm:flex gap-2">
+        <button onclick="runTool('news')" class="bg-emerald-600 hover:bg-emerald-500 px-4 py-2.5 rounded-lg font-medium text-sm">Check News</button>
+        <button onclick="runTool('entry')" class="bg-blue-600 hover:bg-blue-500 px-4 py-2.5 rounded-lg font-medium text-sm">Entry Check</button>
+        <button onclick="runTool('analyst')" class="bg-purple-600 hover:bg-purple-500 px-4 py-2.5 rounded-lg font-medium text-sm">Earnings</button>
+      </div>
+    </div>
+
+    <!-- Market Wide Tools -->
+    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+      <button onclick="runTool('scan_daily')" class="bg-slate-900 hover:bg-slate-800 border border-slate-700 p-4 rounded-xl text-left">
+        <div class="font-semibold text-emerald-400">Daily Market Scan</div>
+        <div class="text-xs text-slate-400 mt-1">Pre-market setups across US stocks</div>
+      </button>
+      <button onclick="runTool('scan_orb')" class="bg-slate-900 hover:bg-slate-800 border border-slate-700 p-4 rounded-xl text-left">
+        <div class="font-semibold text-amber-400">ORB Breakout Scan</div>
+        <div class="text-xs text-slate-400 mt-1">Opening range breakouts</div>
+      </button>
+      <button onclick="runTool('pelosi')" class="bg-slate-900 hover:bg-slate-800 border border-slate-700 p-4 rounded-xl text-left">
+        <div class="font-semibold text-rose-400">Pelosi / Congress Trades</div>
+        <div class="text-xs text-slate-400 mt-1">Latest public PTR disclosures</div>
+      </button>
+    </div>
+
+    <!-- Output Console -->
+    <div class="bg-slate-900 border border-slate-800 rounded-xl p-4">
+      <div class="flex justify-between items-center mb-2">
+        <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">Live Output</span>
+        <span id="statusBadge" class="text-xs text-slate-500">Ready</span>
+      </div>
+      <pre id="outputBox" class="bg-slate-950 p-4 rounded-lg text-xs sm:text-sm text-emerald-300 overflow-x-auto whitespace-pre-wrap min-h-[250px] font-mono">Kisi bhi button par click karein...</pre>
+    </div>
+
+  </div>
+
+  <script>
+    async function runTool(action) {
+      const ticker = document.getElementById('tickerInput').value || 'TSLA';
+      const pin = document.getElementById('pinInput').value;
+      const outputBox = document.getElementById('outputBox');
+      const statusBadge = document.getElementById('statusBadge');
+
+      statusBadge.textContent = 'Running... (10-20 sec lag sakte hain)';
+      outputBox.textContent = 'Data fetch ho raha hai, intezar karein...';
+
+      try {
+        const res = await fetch(`/api/run?action=${action}&ticker=${encodeURIComponent(ticker)}`, {
+          headers: { 'x-pin': pin }
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          outputBox.textContent = 'Error: ' + (data.detail || 'Request failed');
+          statusBadge.textContent = 'Failed';
+          return;
+        }
+        outputBox.textContent = data.output || 'Koi output nahi aaya.';
+        statusBadge.textContent = 'Completed';
+      } catch (err) {
+        outputBox.textContent = 'Network Error: ' + err.message;
+        statusBadge.textContent = 'Error';
+      }
+    }
+  </script>
+</body>
+</html>
